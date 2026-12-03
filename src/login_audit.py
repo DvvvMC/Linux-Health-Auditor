@@ -78,13 +78,14 @@ def _parse_timestamp(value: str) -> datetime:
 
 def _extract_date(value: str) -> tuple[datetime, str]:
     """Parse a date at the start of value and return the remaining text."""
-    match = _DATE_RE.match(value)
+    match = _DATE_RE.search(value)
     if match is None:
         raise ValueError(f"Missing timestamp in login-history record: {value}")
 
     timestamp_text = match.group(1)
+    prefix = value[:match.start()].strip()
     remaining = value[match.end():].strip()
-    return _parse_timestamp(timestamp_text), remaining
+    return _parse_timestamp(timestamp_text), prefix, remaining
 
 
 def parse_login_history(output: str, source: str = "successful") -> list[LoginEvent]:
@@ -113,19 +114,10 @@ def parse_login_history(output: str, source: str = "successful") -> list[LoginEv
 
         username, terminal, remainder = fields
 
-        # The host column is optional. If the remainder starts with a date,
-        # no host was recorded; otherwise its first token is the host field.
-        try:
-            started_at, after_start = _extract_date(remainder)
-            remote_host = None
-        except ValueError:
-            host_parts = remainder.split(None, 1)
-            if len(host_parts) != 2:
-                raise ValueError(
-                    f"Invalid login-history row on line {line_number}"
-                )
-            remote_host = host_parts[0]
-            started_at, after_start = _extract_date(host_parts[1])
+        # The text before the date is normally the remote host. Special
+        # records such as reboot may include an additional kernel-version field.
+        started_at, host_prefix, after_start = _extract_date(remainder)
+        remote_host = host_prefix or None
 
         if not after_start.startswith("-"):
             raise ValueError(f"Missing end marker on line {line_number}")
