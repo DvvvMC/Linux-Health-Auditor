@@ -1,0 +1,89 @@
+name: Build Debian Package
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (for example 1.1.0)"
+        required: true
+        default: "1.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    name: Build Linux .deb (amd64)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install system packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev libxcb-cursor0
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Compile source and tests
+        run: python -m compileall -q src tests packaging
+
+      - name: Run unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -v
+
+      - name: Build GUI bundle
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir \
+            --name linux-health-auditor \
+            --distpath dist/gui --workpath build/pyinstaller-gui \
+            --collect-all PySide6 --collect-all shiboken6 \
+            packaging/gui_entry.py
+
+      - name: Build CLI bundle
+        run: |
+          python -m PyInstaller --noconfirm --clean --onedir \
+            --name linux-health-auditor-cli \
+            --distpath dist/cli --workpath build/pyinstaller-cli \
+            packaging/cli_entry.py
+
+      - name: Build Debian package
+        env:
+          VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: |
+          PACKAGE_VERSION="${VERSION#v}" bash packaging/build_deb.sh
+
+      - name: Validate Debian package metadata
+        run: |
+          dpkg-deb --info dist/packages/*.deb
+          dpkg-deb --contents dist/packages/*.deb
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-health-auditor-deb-amd64
+          path: dist/packages/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach package to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/packages/*.deb
