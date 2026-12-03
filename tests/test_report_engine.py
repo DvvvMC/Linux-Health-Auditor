@@ -196,8 +196,8 @@ class ReportEngineTests(unittest.TestCase):
 
     def test_escapes_markdown_table_pipes_and_newlines(self):
         service = ServiceInfo(
-            name="bad|service.service",
-            description="line one\nline two",
+            name="bad|service\nline.service",
+            description="not rendered in the service table",
             load_state="loaded",
             active_state="failed",
             sub_state="failed",
@@ -208,8 +208,7 @@ class ReportEngineTests(unittest.TestCase):
         report = build_markdown_report(
             AuditReportData(services=[service]), self.timestamp
         )
-        self.assertIn(r"bad\|service.service", report)
-        self.assertIn("line one line two", report)
+        self.assertIn("bad\\|service line.service", report)
 
     def test_collection_notes_are_included_and_escaped(self):
         report = build_markdown_report(
