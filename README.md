@@ -18,10 +18,10 @@ than replace it.
 
 - [x] Project foundation and development environment
 - [x] System information audit
-- [ ] Disk capacity and block-device/partition inventory
-- [ ] Service status audit
-- [ ] User and sudo configuration audit
-- [ ] Network listening-port audit
+- [x] Disk capacity and block-device/partition inventory
+- [x] Service status audit
+- [x] User and sudo configuration audit
+- [x] Network inventory and listening-socket audit
 - [ ] Login history audit
 - [ ] Failed systemd services audit
 - [ ] Shared Markdown report generation
@@ -128,9 +128,11 @@ deactivate
 
 ## Project Status
 
-Under development. The project foundation and system information audit are
-complete. The filesystem capacity audit is implemented; block-device and
-partition inventory is the next part of the disk audit.
+Under development. The project foundation, system information, disk, service,
+user/sudo, and network audit modules have implementation and unit-test files in
+the repository. Final end-to-end validation on the target Linux Mint system is
+intentionally deferred until the core, report engine, CLI, and GUI are complete.
 
-The final application is planned to provide both CLI and GUI interfaces over
-one shared, read-only Python core.
+Login history, failed-service analysis, shared reporting, CLI stabilization,
+and the PySide6 GUI remain on the roadmap. The final application will provide
+both CLI and GUI interfaces over one shared, read-only Python core.
