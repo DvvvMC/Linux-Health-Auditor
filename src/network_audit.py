@@ -174,15 +174,15 @@ def parse_ip_addresses(output: str) -> list[NetworkInterface]:
                 raise ValueError(f"Invalid IP address for {name}")
             if isinstance(prefix, bool) or not isinstance(prefix, int):
                 raise ValueError(f"Invalid prefix length for {name}")
-            max_prefix = 32 if family == "inet" else 128
-            if not 0 <= prefix <= max_prefix:
-                raise ValueError(f"Prefix length out of range for {name}")
             try:
                 parsed_ip = ipaddress.ip_address(local)
             except ValueError as error:
                 raise ValueError(f"Invalid IP address for {name}: {local}") from error
             if (family == "inet") != (parsed_ip.version == 4):
                 raise ValueError(f"Address family mismatch for {name}")
+            max_prefix = 32 if parsed_ip.version == 4 else 128
+            if not 0 <= prefix <= max_prefix:
+                raise ValueError(f"Prefix length out of range for {name}")
             if scope is not None and not isinstance(scope, str):
                 raise ValueError(f"Invalid address scope for {name}")
 
