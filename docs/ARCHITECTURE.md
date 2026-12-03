@@ -149,7 +149,7 @@ added to project dependencies when GUI development starts.
 5. User and sudo audit — implementation and unit-test file present.
 6. Network inventory and listening-socket audit — implementation and unit-test file present.
 7. Login history audit — implementation and unit-test file present.
-8. Failed systemd services analysis.
+8. Failed systemd services analysis — implementation and unit-test file present.
 9. Shared Markdown report engine.
 10. CLI integration and stabilization, including per-section error handling.
 11. GUI foundation with PySide6.
