@@ -22,7 +22,7 @@ than replace it.
 - [x] Service status audit
 - [x] User and sudo configuration audit
 - [x] Network inventory and listening-socket audit
-- [ ] Login history audit
+- [x] Login history audit implementation and unit-test file
 - [ ] Failed systemd services audit
 - [ ] Shared Markdown report generation
 - [ ] CLI and GUI integration
@@ -133,6 +133,6 @@ user/sudo, and network audit modules have implementation and unit-test files in
 the repository. Final end-to-end validation on the target Linux Mint system is
 intentionally deferred until the core, report engine, CLI, and GUI are complete.
 
-Login history, failed-service analysis, shared reporting, CLI stabilization,
+Failed-service analysis, shared reporting, CLI stabilization,
 and the PySide6 GUI remain on the roadmap. The final application will provide
 both CLI and GUI interfaces over one shared, read-only Python core.
