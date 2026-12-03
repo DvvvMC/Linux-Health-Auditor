@@ -24,7 +24,7 @@ than replace it.
 - [x] Network inventory and listening-socket audit
 - [x] Login history audit implementation and unit-test file
 - [x] Failed systemd services analysis implementation and unit-test file
-- [ ] Shared Markdown report generation
+- [x] Shared Markdown report engine implementation and unit-test file
 - [ ] CLI and GUI integration
 - [ ] Dark Professional desktop dashboard
 - [ ] Automated tests and release preparation
@@ -133,5 +133,5 @@ network, login-history, and failed-service audit modules have implementation
 and unit-test files in the repository. Final end-to-end validation on the target Linux Mint system is
 intentionally deferred until the core, report engine, CLI, and GUI are complete.
 
-Shared reporting, CLI stabilization, and the PySide6 GUI remain on the roadmap. The final application will provide
+CLI stabilization and the PySide6 GUI remain on the roadmap. The shared Markdown report engine has an implementation and unit-test file; execution of the full test suite is deferred to final validation. The final application will provide
 both CLI and GUI interfaces over one shared, read-only Python core.
