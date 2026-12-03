@@ -148,8 +148,8 @@ The initial GUI foundation is implemented with PySide6.
 - Fixed-width sidebar with navigation buttons.
 - QStackedWidget for switching between application pages.
 - Initial Dashboard with System, CPU, Memory, and Storage metric placeholders.
-- Placeholder pages for System, Disk, Services, Users, Network, Login History,
-  and Reports.
+- Dedicated result pages for System, Disk, Services, Users, Network, and Login History.
+- Reports page with shared Markdown source preview and explicit file export.
 - Shared Dark Professional stylesheet.
 - Structural GUI unit tests designed for an offscreen Qt platform.
 - An `AuditWorker` QObject moved to a dedicated `QThread`.
@@ -164,9 +164,7 @@ python3 -m src.gui.app
 
 ### Next GUI phases
 
-- Populate audit-specific tables and detailed result views.
-- Display collection errors and partial results clearly.
-- Preview and export reports through the shared Markdown report engine.
+- Final automated and Linux Mint end-to-end validation.
 
 ### Visual principles
 
@@ -209,7 +207,7 @@ GUI dependency.
 10. CLI integration and stabilization — initial implementation and unit-test file present.
 11. GUI foundation and main window — initial implementation and unit-test file present.
 12. Background workers and shared-Core integration — initial implementation present.
-13. Audit-specific views, dashboard data, and report preview/export.
+13. Audit-specific views, dashboard data, and report preview/export — initial implementation present.
 14. Final automated and Linux Mint validation, documentation, packaging, and first release.
 
 ## 9. Audit Module Notes
@@ -258,7 +256,20 @@ the GUI through Qt signals. Widgets are updated only by slots on the GUI thread.
 The Run Audit button is disabled while collection is active. The worker emits
 completion, failure, and finished signals so the thread can shut down cleanly.
 
-## 12. Validation Status
+## 12. Audit Result Views and Report Export
+
+Each audit domain has a dedicated read-only page. The pages do not parse raw
+command output or duplicate collection logic; they create a section-specific
+`AuditReportData` object and call the shared Markdown report renderer. This
+keeps formatting consistent with the CLI and honors the report engine's
+privacy exclusions, including omission of account GECOS and home-directory
+fields.
+
+The Reports page previews the generated Markdown source in a read-only text
+view. Export is performed only after the user explicitly chooses a destination
+through a save-file dialog. The GUI does not silently write reports to disk.
+
+## 13. Validation Status
 
 Implementation files and unit-test files have been added incrementally, but
 their presence does not mean the complete test suite has passed. As agreed,
