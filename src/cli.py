@@ -3,7 +3,7 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import Sequence
+from typing import Callable, Sequence
 
 try:
     from .system_info import collect_system_info
@@ -59,7 +59,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _collect_section(name: str, collector, results: dict, notes: list[str]) -> None:
+def _collect_section(
+    name: str,
+    collector: Callable[[], object],
+    results: dict[str, object],
+    notes: list[str],
+) -> None:
     """Run one collector without allowing its failure to abort other sections."""
     try:
         results[name] = collector()
@@ -69,7 +74,7 @@ def _collect_section(name: str, collector, results: dict, notes: list[str]) -> N
 
 def run_selected_audits(selected: set[str]) -> tuple[AuditReportData, bool]:
     """Collect selected audit sections and return report data plus partial-failure status."""
-    results: dict = {}
+    results: dict[str, object] = {}
     notes: list[str] = []
     service_records = None
 
@@ -137,10 +142,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     report = build_markdown_report(report_data)
 
     if args.output is None:
-        print(report)
+        sys.stdout.write(report)
     else:
         try:
-            args.output.write_text(report + "\n", encoding="utf-8")
+            args.output.write_text(report, encoding="utf-8")
         except OSError as error:
             print(f"Could not write report: {error}", file=sys.stderr)
             return 1
