@@ -4,15 +4,15 @@
 
 Linux Health Auditor is a read-only Linux system auditing application.
 
-The final product will provide two interfaces:
+The final product provides two interfaces:
 
 - **CLI:** a practical command-line interface for terminal workflows,
   automation-friendly execution, and troubleshooting.
 - **GUI:** a desktop interface using **PySide6**, following a
   **Dark Professional** visual direction.
 
-Both interfaces must use the same Python core. The GUI is an additional
-presentation layer, not a separate implementation of the auditing logic.
+Both interfaces use the same Python core. The GUI is a presentation layer,
+not a separate implementation of the auditing logic.
 
 ## 2. High-Level Architecture
 
@@ -39,7 +39,7 @@ presentation layer, not a separate implementation of the auditing logic.
 
 | Layer | Responsibility |
 |---|---|
-| CLI | Parse arguments, invoke core operations, display text output |
+| CLI | Parse arguments, orchestrate selected audits, display or save reports |
 | GUI | Present dashboards, audit results, status, and report actions |
 | Core collectors | Gather system data using read-only operations |
 | Parsers | Convert command output and system files into structured data |
@@ -73,33 +73,65 @@ core modules; the reverse dependency is not allowed.
 10. **No duplicated business logic:** GUI widgets must not parse raw system
     command output independently from the core.
 
-## 4. Planned Source Layout
+## 4. Current Source Layout
 
-The repository will move toward this structure as implementation grows:
+Audit modules currently live directly under `src/`. A move into dedicated
+`core/`, `cli/`, and `gui/` packages is reserved for a deliberate
+refactoring phase with tests updated alongside it.
 
 ```text
 src/
-├── core/
-│   ├── system_info.py
-│   ├── disk_audit.py
-│   ├── service_audit.py
-│   ├── user_audit.py
-│   ├── network_audit.py
-│   ├── login_audit.py
-│   └── report.py
-├── cli/
-│   └── ...
-├── gui/
-│   ├── ...
-│   └── styles/
+├── system_info.py
+├── disk_audit.py
+├── service_audit.py
+├── user_audit.py
+├── network_audit.py
+├── login_audit.py
+├── failed_service_audit.py
+├── report_engine.py
+├── cli.py
 └── main.py
 ```
 
-This is a target layout. Existing modules currently live directly under
-`src/`; they will be moved only as a deliberate refactoring step with tests
-updated and passing.
+## 5. CLI Architecture
 
-## 5. GUI Direction — Dark Professional
+The CLI uses Python's standard-library `argparse` module.
+
+Supported selection options are:
+
+- `--system`
+- `--disk`
+- `--services`
+- `--users`
+- `--network`
+- `--login-history`
+- `--failed-services`
+- `--all`
+- `--output FILE`
+
+When no section is selected, all audits run by default. The CLI orchestrator
+calls the same collectors that the GUI will use and places their structured
+results into `AuditReportData`. The shared `build_markdown_report` function
+creates the final Markdown content.
+
+Each section is isolated from failures in other sections. Collection errors
+are added to the report as collection notes. The CLI returns:
+
+| Exit code | Meaning |
+|---|---|
+| 0 | All selected collection steps completed |
+| 1 | Partial collection failure or report output failure |
+| 2 | Invalid command-line arguments |
+
+The report is printed to standard output by default. A report file is written
+only when the user explicitly supplies `--output FILE`. This file output is
+separate from inspection of the audited host and does not change system
+configuration.
+
+The failed-service audit reuses the service inventory when both are selected,
+avoiding duplicate service collection.
+
+## 6. GUI Direction — Dark Professional
 
 The planned GUI should feel like a focused system-administration dashboard.
 
@@ -122,28 +154,27 @@ The planned GUI should feel like a focused system-administration dashboard.
 
 ### GUI safety
 
-The GUI will initially be an inspection and reporting interface only.
-Buttons such as “Run Audit” and “Export Report” may collect or export data,
-but must not make system changes. Any future feature that could change the
-host requires a separate design and explicit safety review; it is outside
-the current project scope.
+The GUI is an inspection and reporting interface only. Buttons such as
+“Run Audit” and “Export Report” may collect or export data, but must not make
+system changes. Any future feature that could change the host is outside the
+current project scope.
 
-## 6. Technology Choices
+## 7. Technology Choices
 
 - **Python 3.12+:** application language.
 - **Python standard library:** preferred for core collection, parsing,
-  subprocess handling, and tests.
+  subprocess handling, CLI, and tests.
 - **PySide6:** planned GUI toolkit.
 - **unittest:** current test framework.
 - **Git/GitHub:** source control and project documentation.
 
-PySide6 is not required for the current CLI and audit lessons. It will be
-added to project dependencies when GUI development starts.
+PySide6 is not required for the CLI or audit modules. It will be added to
+project dependencies when GUI development starts.
 
-## 7. Implementation Roadmap
+## 8. Implementation Roadmap
 
 1. Project foundation and environment setup — complete.
-2. System information audit — complete.
+2. System information audit — implementation present.
 3. Disk audit — implementation and unit-test file present.
 4. Service audit — implementation and unit-test file present.
 5. User and sudo audit — implementation and unit-test file present.
@@ -151,45 +182,52 @@ added to project dependencies when GUI development starts.
 7. Login history audit — implementation and unit-test file present.
 8. Failed systemd services analysis — implementation and unit-test file present.
 9. Shared Markdown report engine — implementation and unit-test file present.
-10. CLI integration and stabilization, including per-section error handling.
+10. CLI integration and stabilization — initial implementation and unit-test file present.
 11. GUI foundation with PySide6.
 12. Dark Professional dashboard and audit views.
 13. Connect GUI to the shared core and report engine.
 14. Final automated and Linux Mint validation, documentation, packaging, and first release.
 
-The CLI remains supported after the GUI is introduced.
+## 9. Audit Module Notes
 
-## 8. Definition of Done for GUI Integration
-
-- GUI imports and calls shared core functions; it does not duplicate audit
-  collection or parsing.
-- CLI behavior remains available and tested.
-- Both interfaces report errors and missing data clearly.
-- Long-running audit tasks do not freeze the GUI.
-- GUI actions remain read-only.
-- Report generation is shared by both interfaces.
-- Tests cover core behavior independently of the GUI.
-
-
-## 9. Current Implementation Notes
-
-The current repository keeps audit modules directly under `src/` while the
-architecture is being completed. A move into `src/core/`, `src/cli/`, and
-`src/gui/` is reserved for a deliberate refactoring phase after the core
-modules and their tests are in place. The network audit currently inventories
-interfaces, IPv4/IPv6 addresses, routes, DNS nameservers, and listening TCP/UDP
-sockets. It does not inspect firewall rules or modify network configuration.
-
-The implementation and test files being present in GitHub does not mean that
-final validation has already been completed. End-to-end testing on the target
-Linux Mint machine is scheduled after the CLI and GUI are complete.
-
+The system information collector reads operating-system metadata and
+information from `/proc`. Disk inventory uses `df` and `lsblk`.
+Service inventory uses systemd query commands. User auditing reads local
+account/group and sudoers metadata. Network auditing inventories interfaces,
+IPv4/IPv6 addresses, routes, DNS nameservers, and listening TCP/UDP sockets.
+It does not inspect firewall rules or modify network configuration.
 
 The login-history collector reads successful session records through `last`
 and failed authentication records through `lastb`. These sources are queried
-independently: for example, a permission failure reading `btmp` is reported
-without discarding successfully collected `wtmp` history. The parser treats
-reboot and shutdown records as system events rather than ordinary user logins.
-It does not modify accounting files. `lastlog` inventory and richer session
-correlation remain outside the first implementation scope.
-\n\n## 10. Failed-Service Diagnostics\n\nThe failed-service analysis reuses the service inventory and selects only units whose runtime active state is `failed`. For each selected service it reads a fixed set of systemd properties and at most 20 recent journal lines. Journal messages are length-bounded and common inline secret assignments are redacted; this is a precaution, not a guarantee that every sensitive value can be detected. The system is never restarted or modified. Property and journal collection errors are recorded independently so partial diagnostic results remain available.\n\n\n## 11. Shared Markdown Report Engine\n\nThe report engine accepts an `AuditReportData` object containing optional structured results from completed collectors. It formats only supplied data into Markdown and performs no system collection, subprocess execution, or file writing. Missing sections are omitted; supplied but empty collections are explicitly shown as empty. Both CLI and GUI will call the same `build_markdown_report` function.\n\nThe report includes a warning that it may contain sensitive system details. Account GECOS and home-directory fields are intentionally omitted, but network addresses, usernames, login records, device identifiers, and service diagnostics may still be sensitive. The report should be reviewed before sharing.\n
+independently: a permission failure reading `btmp` is reported without
+discarding successfully collected `wtmp` history. Reboot and shutdown records
+are treated as system events rather than ordinary user logins. `lastlog`
+inventory remains outside the first implementation scope.
+
+The failed-service analysis selects only units whose runtime active state is
+`failed`. For each selected service it reads a fixed set of systemd properties
+and at most 20 recent journal lines. Journal messages are length-bounded and
+common inline secret assignments are redacted; this is a precaution, not a
+guarantee that every sensitive value can be detected. Property and journal
+collection errors are recorded independently.
+
+## 10. Shared Markdown Report Engine
+
+The report engine accepts an `AuditReportData` object containing optional
+structured results from completed collectors. It formats only supplied data
+into Markdown and performs no system collection, subprocess execution, or
+file writing. Missing sections are omitted; supplied but empty collections
+are explicitly shown as empty.
+
+Both CLI and GUI call the same `build_markdown_report` function. The report
+warns that it may contain sensitive system details. Account GECOS and
+home-directory fields are intentionally omitted, but network addresses,
+usernames, login records, device identifiers, and service diagnostics may
+still be sensitive. Review reports before sharing.
+
+## 11. Validation Status
+
+Implementation files and unit-test files have been added incrementally, but
+their presence does not mean the complete test suite has passed. As agreed,
+automated and end-to-end validation on the target Linux Mint system is
+deferred until the Core, report engine, CLI, and GUI are complete.
