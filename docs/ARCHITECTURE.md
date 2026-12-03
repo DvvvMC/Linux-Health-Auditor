@@ -148,7 +148,7 @@ added to project dependencies when GUI development starts.
 4. Service audit — implementation and unit-test file present.
 5. User and sudo audit — implementation and unit-test file present.
 6. Network inventory and listening-socket audit — implementation and unit-test file present.
-7. Login history audit.
+7. Login history audit — implementation and unit-test file present.
 8. Failed systemd services analysis.
 9. Shared Markdown report engine.
 10. CLI integration and stabilization, including per-section error handling.
@@ -183,3 +183,12 @@ sockets. It does not inspect firewall rules or modify network configuration.
 The implementation and test files being present in GitHub does not mean that
 final validation has already been completed. End-to-end testing on the target
 Linux Mint machine is scheduled after the CLI and GUI are complete.
+
+
+The login-history collector reads successful session records through `last`
+and failed authentication records through `lastb`. These sources are queried
+independently: for example, a permission failure reading `btmp` is reported
+without discarding successfully collected `wtmp` history. The parser treats
+reboot and shutdown records as system events rather than ordinary user logins.
+It does not modify accounting files. `lastlog` inventory and richer session
+correlation remain outside the first implementation scope.
