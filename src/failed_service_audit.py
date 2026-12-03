@@ -5,7 +5,10 @@ import re
 import subprocess
 from typing import Iterable
 
-from service_audit import ServiceInfo, collect_services
+try:
+    from .service_audit import ServiceInfo, collect_services
+except ImportError:  # Support direct execution with src/ on sys.path.
+    from service_audit import ServiceInfo, collect_services
 
 
 DETAIL_PROPERTIES = (
@@ -79,9 +82,9 @@ def run_journal_for_service(service_name: str) -> str:
     return completed.stdout
 
 
-def parse_systemctl_properties(output: str) -> dict[str, str]:
+def parse_systemctl_properties(output: str) -> dict[str, str | None]:
     """Parse systemctl show KEY=VALUE output."""
-    properties: dict[str, str] = {}
+    properties: dict[str, str | None] = {}
 
     for line_number, line in enumerate(output.splitlines(), start=1):
         if not line:
@@ -137,7 +140,7 @@ def collect_failed_service_details(
 
     for service in failed_services:
         errors: list[str] = []
-        properties: dict[str, str] = {}
+        properties: dict[str, str | None] = {}
         journal_messages: tuple[str, ...] = ()
 
         try:
