@@ -88,7 +88,7 @@ def run_selected_audits(selected: set[str]) -> tuple[AuditReportData, bool]:
                 results["services"] = service_records
         except Exception as error:
             notes.append(f"Services: {type(error).__name__}: {error}")
-            service_records = []
+            service_records = None
 
     if "users" in selected:
         _collect_section("user_audit", collect_user_audit, results, notes)
@@ -100,12 +100,17 @@ def run_selected_audits(selected: set[str]) -> tuple[AuditReportData, bool]:
         _collect_section("login_history", collect_login_history, results, notes)
 
     if "failed_services" in selected:
-        _collect_section(
-            "failed_services",
-            lambda: collect_failed_service_details(services=service_records),
-            results,
-            notes,
-        )
+        if service_records is None:
+            notes.append(
+                "Failed Services: skipped because the service inventory was unavailable."
+            )
+        else:
+            _collect_section(
+                "failed_services",
+                lambda: collect_failed_service_details(services=service_records),
+                results,
+                notes,
+            )
 
     data = AuditReportData(**results, collection_notes=tuple(notes))
     return data, bool(notes)
