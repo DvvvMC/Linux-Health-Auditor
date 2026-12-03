@@ -3,7 +3,8 @@
 import os
 import tempfile
 import unittest
-from types import SimpleNamespace
+from pathlib import Path
+from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -55,12 +56,36 @@ class AuditViewTests(unittest.TestCase):
         self.assertEqual(page.viewer.toPlainText(), "No data was collected for this section.")
         self.assertIn("unavailable", page.status_label.text())
 
-    def test_report_page_displays_and_exports_only_to_chosen_path(self):
+    def test_report_page_displays_report_and_enables_export(self):
         report = "# Linux Health Auditor\n\nREAD-ONLY"
         page = ReportPage()
         page.set_report(report)
         self.assertEqual(page.viewer.toPlainText(), report)
         self.assertTrue(page.export_button.isEnabled())
+
+    def test_export_writes_only_to_user_selected_path(self):
+        report = "# Linux Health Auditor\n\nREAD-ONLY"
+        page = ReportPage()
+        page.set_report(report)
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "audit.md"
+            with patch(
+                "src.gui.audit_views.QFileDialog.getSaveFileName",
+                return_value=(str(destination), "Markdown files (*.md)"),
+            ):
+                page.export_report()
+            self.assertEqual(destination.read_text(encoding="utf-8"), report)
+            self.assertIn(str(destination), page.status_label.text())
+
+    def test_export_cancel_does_not_write_a_file(self):
+        page = ReportPage()
+        page.set_report("# Report")
+        with patch(
+            "src.gui.audit_views.QFileDialog.getSaveFileName",
+            return_value=("", ""),
+        ):
+            page.export_report()
+        self.assertEqual(page.report_text, "# Report")
 
 
 if __name__ == "__main__":
