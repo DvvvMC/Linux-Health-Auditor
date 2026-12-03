@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Linux Health Auditor
+Comment=Read-only Linux system health auditing
+Exec=linux-health-auditor
+Icon=linux-health-auditor
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
