@@ -11,10 +11,10 @@ The project is developed incrementally, with an emphasis on safe system
 inspection, clear error handling, modular design, and testability.
 
 The planned desktop interface follows a **Dark Professional** design direction.
-The CLI will remain a first-class interface; the GUI will complement it rather
-than replace it.
+The CLI remains a first-class interface; the GUI complements it rather than
+replacing it.
 
-## Planned Features
+## Features
 
 - [x] Project foundation and development environment
 - [x] System information audit
@@ -25,13 +25,17 @@ than replace it.
 - [x] Login history audit implementation and unit-test file
 - [x] Failed systemd services analysis implementation and unit-test file
 - [x] Shared Markdown report engine implementation and unit-test file
-- [ ] CLI and GUI integration
-- [ ] Dark Professional desktop dashboard
-- [ ] Automated tests and release preparation
+- [x] CLI argument parsing and audit orchestration implementation
+- [x] Per-section error isolation and partial-failure exit status
+- [x] Explicit Markdown report output path
+- [ ] CLI final validation
+- [ ] Dark Professional PySide6 desktop dashboard
+- [ ] GUI integration with the shared core and report engine
+- [ ] Final automated tests, Linux Mint validation, and release preparation
 
 ## Architecture
 
-The application will use a shared Python core with two independent interfaces:
+The application uses a shared Python core with two independent interfaces:
 
 ```text
                     Linux Health Auditor
@@ -49,7 +53,47 @@ The CLI and GUI call the same core functions so that results and safety
 behavior remain consistent.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture,
-design principles, and planned implementation structure.
+design principles, and implementation roadmap.
+
+## CLI Usage
+
+Run commands from the repository root:
+
+```bash
+# Run every available audit (also the default when no section is selected)
+python3 src/main.py
+
+# Run selected sections
+python3 src/main.py --system --disk --network
+
+# Run all audits explicitly
+python3 src/main.py --all
+
+# Write a Markdown report to an explicitly selected path
+python3 src/main.py --all --output reports/health-report.md
+
+# Show available options
+python3 src/main.py --help
+```
+
+Available audit options:
+
+| Option | Audit |
+|---|---|
+| `--system` | Operating system, CPU, and memory |
+| `--disk` | Filesystems and block devices |
+| `--services` | systemd service inventory |
+| `--users` | Local accounts and sudo configuration |
+| `--network` | Interfaces, addresses, routes, DNS, and listening sockets |
+| `--login-history` | Successful and failed login history |
+| `--failed-services` | Diagnostics for failed systemd services |
+| `--all` | Every available audit |
+| `--output FILE` | Write the Markdown report to FILE instead of standard output |
+
+If no audit section is specified, all available audits run. A failure in one
+section does not prevent other selected sections from running. Exit status
+`0` means all selected collection steps completed, `1` indicates a partial
+or output failure, and `2` indicates invalid command-line arguments.
 
 ## Technology Stack
 
@@ -59,33 +103,34 @@ design principles, and planned implementation structure.
 - PySide6 (planned) for the graphical interface
 - Git and GitHub
 
-PySide6 will be introduced when GUI implementation begins. The current audit
-modules do not require third-party packages.
+The current CLI and audit modules do not require third-party packages.
 
 ## Security Philosophy
 
-The initial version is strictly read-only.
+The initial version is strictly read-only with respect to the audited host.
 
 The tool is designed to inspect and report. It must not modify system
-configurations, users, permissions, files, packages, or running services.
+configurations, users, permissions, packages, or running services.
 
-The GUI must follow the same read-only policy as the CLI. A graphical control
-must never silently perform a system-changing action.
+Writing a report is permitted only when the user explicitly supplies
+`--output FILE`. The output file is a generated report, not a system
+configuration change.
 
-Collected reports may contain sensitive system information. Generated
-reports are therefore excluded from version control by `.gitignore`.
+Collected reports may contain sensitive system information. Review reports
+before sharing them. Generated reports are excluded from version control by
+`.gitignore`.
 
 ## Project Structure
 
-The project is being expanded incrementally. The intended structure is:
+The current source modules live directly under `src/`. The intended structure
+may be refined during a deliberate refactoring phase:
 
 ```text
 Linux-Health-Auditor/
 ├── src/
-│   ├── core/       # Shared collection, parsing, and analysis logic
-│   ├── cli/        # Command-line interface
-│   ├── gui/        # PySide6 graphical interface
-│   └── main.py     # Current CLI entry point during development
+│   ├── audit modules
+│   ├── cli.py
+│   └── main.py
 ├── tests/
 ├── docs/
 │   └── ARCHITECTURE.md
@@ -95,15 +140,9 @@ Linux-Health-Auditor/
 └── .gitignore
 ```
 
-This is the target structure, not a claim that all directories have already
-been implemented.
-
 ## Development
 
-The current audit modules use the Python standard library, so no third-party
-packages are needed for the CLI work completed so far.
-
-On Linux, create and activate a virtual environment:
+Create and activate a virtual environment on Linux:
 
 ```bash
 python3 -m venv .venv
@@ -111,27 +150,27 @@ source .venv/bin/activate
 python --version
 ```
 
-Run the current application entry point from the repository root:
+Run the unit tests during the final validation phase:
 
 ```bash
-python src/main.py
+python3 -m unittest discover -s tests -v
 ```
 
-PySide6 installation and GUI launch instructions will be added when the GUI
+Run the application:
+
+```bash
+python3 src/main.py --help
+```
+
+PySide6 installation and GUI launch instructions will be added when GUI
 implementation begins.
-
-Deactivate the virtual environment when finished:
-
-```bash
-deactivate
-```
 
 ## Project Status
 
-Under development. The project foundation, system information, disk, service, user/sudo,
-network, login-history, and failed-service audit modules have implementation
-and unit-test files in the repository. Final end-to-end validation on the target Linux Mint system is
-intentionally deferred until the core, report engine, CLI, and GUI are complete.
+The audit modules, shared Markdown report engine, and initial CLI integration
+are present in the repository with corresponding unit-test files. The test
+suite and end-to-end execution are intentionally deferred until the planned
+final validation phase on the target Linux Mint system.
 
-CLI stabilization and the PySide6 GUI remain on the roadmap. The shared Markdown report engine has an implementation and unit-test file; execution of the full test suite is deferred to final validation. The final application will provide
-both CLI and GUI interfaces over one shared, read-only Python core.
+The next development phase is the PySide6 GUI foundation. Both interfaces will
+continue to use the same read-only core and report engine.
