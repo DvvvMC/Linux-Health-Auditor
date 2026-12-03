@@ -67,7 +67,7 @@ jobs:
         env:
           VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
         run: |
-          PACKAGE_VERSION="${VERSION#v}" bash packaging/build_deb.sh
+          VERSION="${VERSION#v}" bash packaging/build_deb.sh
 
       - name: Validate Debian package metadata
         run: |
