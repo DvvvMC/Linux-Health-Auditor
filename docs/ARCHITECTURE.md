@@ -144,20 +144,18 @@ added to project dependencies when GUI development starts.
 
 1. Project foundation and environment setup — complete.
 2. System information audit — complete.
-3. Disk audit:
-   - filesystem capacity — implemented;
-   - block-device and partition inventory — next.
-4. Service audit.
-5. User and sudo audit.
-6. Network audit.
+3. Disk audit — implementation and unit-test file present.
+4. Service audit — implementation and unit-test file present.
+5. User and sudo audit — implementation and unit-test file present.
+6. Network inventory and listening-socket audit — implementation and unit-test file present.
 7. Login history audit.
-8. Failed systemd services audit.
+8. Failed systemd services analysis.
 9. Shared Markdown report engine.
-10. CLI integration and stabilization.
+10. CLI integration and stabilization, including per-section error handling.
 11. GUI foundation with PySide6.
 12. Dark Professional dashboard and audit views.
 13. Connect GUI to the shared core and report engine.
-14. Testing, documentation, packaging, and first release.
+14. Final automated and Linux Mint validation, documentation, packaging, and first release.
 
 The CLI remains supported after the GUI is introduced.
 
@@ -171,3 +169,17 @@ The CLI remains supported after the GUI is introduced.
 - GUI actions remain read-only.
 - Report generation is shared by both interfaces.
 - Tests cover core behavior independently of the GUI.
+
+
+## 9. Current Implementation Notes
+
+The current repository keeps audit modules directly under `src/` while the
+architecture is being completed. A move into `src/core/`, `src/cli/`, and
+`src/gui/` is reserved for a deliberate refactoring phase after the core
+modules and their tests are in place. The network audit currently inventories
+interfaces, IPv4/IPv6 addresses, routes, DNS nameservers, and listening TCP/UDP
+sockets. It does not inspect firewall rules or modify network configuration.
+
+The implementation and test files being present in GitHub does not mean that
+final validation has already been completed. End-to-end testing on the target
+Linux Mint machine is scheduled after the CLI and GUI are complete.
