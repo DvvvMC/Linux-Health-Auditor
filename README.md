@@ -32,7 +32,8 @@ replacing it.
 - [x] Dark Professional stylesheet and dashboard placeholder
 - [x] Background audit worker using QThread and shared Core orchestration
 - [x] Dashboard Run Audit action, status, and summary
-- [ ] Audit-specific GUI views and report preview/export
+- [x] Audit-specific GUI views for all audit domains
+- [x] Shared Markdown report preview and explicit export
 - [ ] CLI/GUI final validation, Linux Mint testing, and release preparation
 
 ## Architecture
@@ -111,11 +112,12 @@ Launch the graphical interface from the repository root:
 python3 -m src.gui.app
 ```
 
-The GUI provides the main window, Dark Professional theme, sidebar navigation,
-and placeholder pages. The Dashboard can now run the shared read-only audit
-orchestration in a QThread, receive structured results through Qt signals, and
-retain the generated Markdown report. Audit-specific pages and report preview
-are the next GUI implementation phase.
+The GUI provides a Dark Professional main window, sidebar navigation, and
+separate result views for System, Disk, Services, Users, Network, and Login
+History. The Dashboard runs the shared read-only audit orchestration in a
+QThread. Result pages use the shared Markdown report engine, and the Reports
+page previews the generated Markdown source and can export it after the user
+chooses a destination.
 
 ## Technology Stack
 
@@ -195,4 +197,4 @@ PySide6 window and navigation structure are now in place. The test suite and
 end-to-end execution are intentionally deferred until the planned final
 validation phase on the target Linux Mint system.
 
-The next GUI phase will add audit-specific result views and report preview/export.
+The next phase is final automated validation, Linux Mint end-to-end testing, and release preparation.
