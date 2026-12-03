@@ -192,3 +192,4 @@ without discarding successfully collected `wtmp` history. The parser treats
 reboot and shutdown records as system events rather than ordinary user logins.
 It does not modify accounting files. `lastlog` inventory and richer session
 correlation remain outside the first implementation scope.
+\n\n## 10. Failed-Service Diagnostics\n\nThe failed-service analysis reuses the service inventory and selects only units whose runtime active state is `failed`. For each selected service it reads a fixed set of systemd properties and at most 20 recent journal lines. Journal messages are length-bounded and common inline secret assignments are redacted; this is a precaution, not a guarantee that every sensitive value can be detected. The system is never restarted or modified. Property and journal collection errors are recorded independently so partial diagnostic results remain available.\n
