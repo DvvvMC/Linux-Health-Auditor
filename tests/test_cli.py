@@ -68,15 +68,16 @@ class AuditOrchestrationTests(unittest.TestCase):
     def test_service_inventory_error_is_recorded_and_failed_audit_continues(self):
         with (
             patch.object(cli, "collect_services", side_effect=OSError("systemctl unavailable")),
-            patch.object(cli, "collect_failed_service_details", return_value=[]) as failed,
+            patch.object(cli, "collect_failed_service_details") as failed,
         ):
             data, has_errors = cli.run_selected_audits({"services", "failed_services"})
 
-        failed.assert_called_once_with(services=[])
+        failed.assert_not_called()
         self.assertIsNone(data.services)
-        self.assertEqual(data.failed_services, [])
+        self.assertIsNone(data.failed_services)
         self.assertTrue(has_errors)
         self.assertTrue(any("Services:" in note for note in data.collection_notes))
+        self.assertTrue(any("skipped" in note for note in data.collection_notes))
 
 
 class CliOutputTests(unittest.TestCase):
