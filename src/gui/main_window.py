@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .audit_views import AuditResultPage, ReportPage
 from .dashboard import DashboardPage
 from .workers import AuditWorker
 
@@ -26,23 +27,6 @@ NAVIGATION_ITEMS = (
     ("Login History", "login_history"),
     ("Reports", "reports"),
 )
-
-
-class PlaceholderPage(QWidget):
-    """Temporary page used until an audit-specific view is implemented."""
-
-    def __init__(self, title: str, description: str, parent=None):
-        super().__init__(parent)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 24, 28, 24)
-        heading = QLabel(title)
-        heading.setStyleSheet("font-size: 20pt; font-weight: 700; color: #F9FAFB;")
-        detail = QLabel(description)
-        detail.setObjectName("mutedText")
-        detail.setWordWrap(True)
-        layout.addWidget(heading)
-        layout.addWidget(detail)
-        layout.addStretch()
 
 
 class MainWindow(QMainWindow):
@@ -93,19 +77,21 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(dashboard)
         dashboard.run_audit_requested.connect(self.start_audit)
 
-        descriptions = {
-            "system": "Operating system, processor, and memory information.",
-            "disk": "Filesystem capacity and block-device inventory.",
-            "services": "systemd service states and failed-service diagnostics.",
-            "users": "Local account and sudo configuration overview.",
-            "network": "Interfaces, addresses, routes, DNS, and listening sockets.",
-            "login_history": "Successful and failed login history.",
-            "reports": "Preview and export the shared Markdown audit report.",
+        titles = {
+            "system": "System Information",
+            "disk": "Disk & Block Devices",
+            "services": "Services",
+            "users": "Users & Sudo",
+            "network": "Network",
+            "login_history": "Login History",
         }
-        for key, label in NAVIGATION_ITEMS[1:]:
-            page = PlaceholderPage(label, descriptions[key])
+        for key, title in titles.items():
+            page = AuditResultPage(title, key)
             self.pages[key] = page
             self.stack.addWidget(page)
+
+        self.pages["reports"] = ReportPage()
+        self.stack.addWidget(self.pages["reports"])
 
         for label, key in NAVIGATION_ITEMS:
             button = QPushButton(label)
@@ -133,9 +119,7 @@ class MainWindow(QMainWindow):
         """Switch the visible page and update the selected navigation item."""
         if page_key not in self.pages:
             raise KeyError(f"Unknown page: {page_key}")
-
-        page = self.pages[page_key]
-        self.stack.setCurrentWidget(page)
+        self.stack.setCurrentWidget(self.pages[page_key])
         for key, button in self.navigation_buttons.items():
             button.setChecked(key == page_key)
 
@@ -143,14 +127,12 @@ class MainWindow(QMainWindow):
         """Start the shared audit orchestration in a dedicated QThread."""
         if self._audit_thread is not None:
             return
-
         self.pages["dashboard"].set_audit_running(True)
         self.statusBar().showMessage("Audit running…")
 
         thread = QThread(self)
         worker = AuditWorker()
         worker.moveToThread(thread)
-
         thread.started.connect(worker.run)
         worker.completed.connect(self._on_audit_completed)
         worker.failed.connect(self._on_audit_failed)
@@ -163,11 +145,16 @@ class MainWindow(QMainWindow):
         thread.start()
 
     def _on_audit_completed(self, report_data, report: str, has_errors: bool) -> None:
-        """Receive completed audit data on the GUI thread."""
+        """Update every view using the shared structured results and report."""
         self.last_report_data = report_data
         self.last_report = report
         self.pages["dashboard"].set_audit_running(False)
         self.pages["dashboard"].set_audit_summary(report_data, has_errors)
+
+        for key in ("system", "disk", "services", "users", "network", "login_history"):
+            self.pages[key].set_audit_data(report_data)
+        self.pages["reports"].set_report(report)
+
         if has_errors:
             self.statusBar().showMessage("Audit completed with collection warnings.")
         else:
