@@ -76,7 +76,7 @@ def _parse_timestamp(value: str) -> datetime:
         raise ValueError(f"Invalid login-history timestamp: {value}") from error
 
 
-def _extract_date(value: str) -> tuple[datetime, str]:
+def _extract_date(value: str) -> tuple[datetime, str, str]:
     """Parse a date at the start of value and return the remaining text."""
     match = _DATE_RE.search(value)
     if match is None:
