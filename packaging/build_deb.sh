@@ -46,7 +46,7 @@ Section: utils
 Priority: optional
 Architecture: ${ARCH}
 Maintainer: DvvvMC
-Depends: libc6, libstdc++6, libgcc-s1, libglib2.0-0, libx11-6, libxcb1, libxkbcommon0, libegl1, libgl1, libdbus-1-3, libfontconfig1, libfreetype6, libxrender1, libxi6, libxext6, libxfixes3, libxrandr2, libxcomposite1, libxcursor1, libxdamage1, libxinerama1, libxkbcommon-x11-0, libxcb-cursor0
+Depends: libc6, libstdc++6, libgcc-s1, libglib2.0-0, libx11-6, libxcb1, libxkbcommon0, libegl1, libgl1, libdbus-1-3, libfontconfig1, libfreetype6, libxrender1, libxi6, libxext6, libxfixes3, libxrandr2, libxcomposite1, libxcursor1, libxdamage1, libxinerama1, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-xinerama0, libxcb-xkb1, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-util1
 Description: Read-only Linux system health auditing
  Linux Health Auditor inspects system information, disks, services,
  users, network configuration and login history. It provides a GUI,
