@@ -128,9 +128,9 @@ deactivate
 
 ## Project Status
 
-Under development. The project foundation, system information, disk, service,
-user/sudo, and network audit modules have implementation and unit-test files in
-the repository. Final end-to-end validation on the target Linux Mint system is
+Under development. The project foundation, system information, disk, service, user/sudo,
+network, login-history, and failed-service audit modules have implementation
+and unit-test files in the repository. Final end-to-end validation on the target Linux Mint system is
 intentionally deferred until the core, report engine, CLI, and GUI are complete.
 
 Shared reporting, CLI stabilization, and the PySide6 GUI remain on the roadmap. The final application will provide
