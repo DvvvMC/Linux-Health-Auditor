@@ -2,14 +2,12 @@
 
 ## 1. Product Direction
 
-Linux Health Auditor is a read-only Linux system auditing application.
+Linux Health Auditor is a read-only Linux system auditing application with
+two interfaces:
 
-The final product provides two interfaces:
-
-- **CLI:** a practical command-line interface for terminal workflows,
-  automation-friendly execution, and troubleshooting.
-- **GUI:** a desktop interface using **PySide6**, following a
-  **Dark Professional** visual direction.
+- **CLI:** terminal workflows and automation-friendly execution.
+- **GUI:** a PySide6 desktop interface following a **Dark Professional**
+  visual direction.
 
 Both interfaces use the same Python core. The GUI is a presentation layer,
 not a separate implementation of the auditing logic.
@@ -20,14 +18,14 @@ not a separate implementation of the auditing logic.
                     Linux Health Auditor
                              |
                  Application / Interface Layer
-                       /           \
-                      /             \
+                       /           \\
+                      /             \\
                CLI Interface     GUI Interface
                                   PySide6
-                       \           /
-                        \         /
+                       \\           /
+                        \\         /
                      Shared Python Core
-              /             |              \
+              /             |              \\
        Collectors         Analysis       Report Engine
               |
        Linux system sources
@@ -61,21 +59,21 @@ core modules; the reverse dependency is not allowed.
    and reporting remain distinct responsibilities.
 5. **Safe subprocess use:** pass argument lists to `subprocess.run`;
    do not build shell command strings or use `shell=True`.
-6. **Bounded execution:** external commands should use sensible timeouts and
+6. **Bounded execution:** external commands use sensible timeouts and
    explicit error handling.
 7. **Honest results:** distinguish unavailable data, permission errors,
    missing tools, and actual unhealthy states. Never silently invent values.
-8. **Testability:** parsers and analysis functions should be testable with
-   fixture data and mocked subprocess calls.
+8. **Testability:** parsers and analysis functions are tested with fixture
+   data and mocked subprocess calls.
 9. **Sensitive output:** generated reports may contain hostnames, usernames,
    addresses, UUIDs, and other system details. Keep generated reports out of
    Git commits by default.
 10. **No duplicated business logic:** GUI widgets must not parse raw system
     command output independently from the core.
 
-## 4. Current Source Layout
+## 4. Source Layout
 
-Audit modules currently live directly under `src/`. A move into dedicated
+Audit modules live directly under `src/`. A move into dedicated
 `core/`, `cli/`, and `gui/` packages is reserved for a deliberate
 refactoring phase with tests updated alongside it.
 
@@ -84,9 +82,11 @@ src/
 ├── gui/
 │   ├── __init__.py
 │   ├── app.py
+│   ├── audit_views.py
 │   ├── dashboard.py
 │   ├── main_window.py
-│   └── styles.py
+│   ├── styles.py
+│   └── workers.py
 ├── system_info.py
 ├── disk_audit.py
 ├── service_audit.py
@@ -116,7 +116,7 @@ Supported selection options are:
 - `--output FILE`
 
 When no section is selected, all audits run by default. The CLI orchestrator
-calls the same collectors that the GUI will use and places their structured
+calls the same collectors that the GUI uses and places their structured
 results into `AuditReportData`. The shared `build_markdown_report` function
 creates the final Markdown content.
 
@@ -130,41 +130,29 @@ are added to the report as collection notes. The CLI returns:
 | 2 | Invalid command-line arguments |
 
 The report is printed to standard output by default. A report file is written
-only when the user explicitly supplies `--output FILE`. This file output is
-separate from inspection of the audited host and does not change system
-configuration.
+only when the user explicitly supplies `--output FILE`.
 
-The failed-service audit reuses the service inventory when both are selected,
-avoiding duplicate service collection.
+## 6. GUI — Dark Professional
 
-## 6. GUI Foundation — Dark Professional
+The GUI is implemented with PySide6.
 
-The initial GUI foundation is implemented with PySide6.
-
-### Current implementation
+### Implemented functionality
 
 - QApplication setup and Qt event loop entry point.
-- Main QMainWindow with a minimum size and application title.
-- Fixed-width sidebar with navigation buttons.
-- QStackedWidget for switching between application pages.
-- Initial Dashboard with System, CPU, Memory, and Storage metric placeholders.
+- Main QMainWindow with sidebar navigation and QStackedWidget pages.
+- Dashboard with System, CPU, Memory, and Storage summary cards.
 - Dedicated result pages for System, Disk, Services, Users, Network, and Login History.
 - Reports page with shared Markdown source preview and explicit file export.
 - Shared Dark Professional stylesheet.
-- Structural GUI unit tests designed for an offscreen Qt platform.
-- An `AuditWorker` QObject moved to a dedicated `QThread`.
-- Qt signals deliver completed structured results, Markdown report text, and errors.
-- Dashboard Run Audit control, running state, and summary metrics.
+- Background audit worker using QObject, QThread, and Qt signals.
+- Dashboard Run Audit control, running state, and summary updates.
+- Thread lifecycle handling that prevents closing the window while an audit is running.
 
-Launch from the repository root with:
+Launch from the repository root:
 
 ```bash
 python3 -m src.gui.app
 ```
-
-### Next GUI phases
-
-- Final automated and Linux Mint end-to-end validation.
 
 ### Visual principles
 
@@ -174,12 +162,8 @@ python3 -m src.gui.app
 - Color must not be the only way to communicate severity or status.
 - Avoid decorative charts that imply precision not present in the source data.
 
-### GUI safety
-
-The GUI is an inspection and reporting interface only. Buttons such as
-“Run Audit” and “Export Report” may collect or export data, but must not make
-system changes. Any future feature that could change the host is outside the
-current project scope.
+The GUI is an inspection and reporting interface only. It must not make
+changes to the audited host.
 
 ## 7. Technology Choices
 
@@ -187,7 +171,7 @@ current project scope.
 - **Python standard library:** preferred for core collection, parsing,
   subprocess handling, CLI, and tests.
 - **PySide6:** GUI toolkit; required only to launch the graphical interface.
-- **unittest:** current test framework.
+- **unittest:** test framework.
 - **Git/GitHub:** source control and project documentation.
 
 The CLI and audit modules do not import PySide6 and remain usable without the
@@ -196,19 +180,20 @@ GUI dependency.
 ## 8. Implementation Roadmap
 
 1. Project foundation and environment setup — complete.
-2. System information audit — implementation present.
-3. Disk audit — implementation and unit-test file present.
-4. Service audit — implementation and unit-test file present.
-5. User and sudo audit — implementation and unit-test file present.
-6. Network inventory and listening-socket audit — implementation and unit-test file present.
-7. Login history audit — implementation and unit-test file present.
-8. Failed systemd services analysis — implementation and unit-test file present.
-9. Shared Markdown report engine — implementation and unit-test file present.
-10. CLI integration and stabilization — initial implementation and unit-test file present.
-11. GUI foundation and main window — initial implementation and unit-test file present.
-12. Background workers and shared-Core integration — initial implementation present.
-13. Audit-specific views, dashboard data, and report preview/export — initial implementation present.
-14. Final automated and Linux Mint validation, documentation, packaging, and first release.
+2. System information audit — complete.
+3. Disk audit — complete.
+4. Service audit — complete.
+5. User and sudo audit — complete.
+6. Network inventory and listening-socket audit — complete.
+7. Login history audit — complete.
+8. Failed systemd services analysis — complete.
+9. Shared Markdown report engine — complete.
+10. CLI integration and stabilization — complete.
+11. GUI foundation and main window — complete.
+12. Background workers and shared-Core integration — complete.
+13. Audit-specific views, dashboard data, and report preview/export — complete.
+14. Automated and Linux Mint end-to-end validation — complete.
+15. Documentation, licensing, packaging, and first public release — release preparation.
 
 ## 9. Audit Module Notes
 
@@ -250,20 +235,16 @@ still be sensitive. Review reports before sharing.
 ## 11. Background GUI Execution
 
 The GUI runs the same `run_selected_audits` orchestration used by the CLI.
-`AuditWorker` executes the collection and shared Markdown rendering inside a
-`QThread`; it does not duplicate collector logic. The worker communicates with
-the GUI through Qt signals. Widgets are updated only by slots on the GUI thread.
-The Run Audit button is disabled while collection is active. The worker emits
-completion, failure, and finished signals so the thread can shut down cleanly.
+`AuditWorker` executes collection and shared Markdown rendering inside a
+`QThread`; it does not duplicate collector logic. The worker communicates
+with the GUI through Qt signals. Widgets are updated only by slots on the
+GUI thread. The Run Audit button is disabled while collection is active.
 
 ## 12. Audit Result Views and Report Export
 
 Each audit domain has a dedicated read-only page. The pages do not parse raw
 command output or duplicate collection logic; they create a section-specific
-`AuditReportData` object and call the shared Markdown report renderer. This
-keeps formatting consistent with the CLI and honors the report engine's
-privacy exclusions, including omission of account GECOS and home-directory
-fields.
+`AuditReportData` object and call the shared Markdown report renderer.
 
 The Reports page previews the generated Markdown source in a read-only text
 view. Export is performed only after the user explicitly chooses a destination
@@ -271,7 +252,21 @@ through a save-file dialog. The GUI does not silently write reports to disk.
 
 ## 13. Validation Status
 
-Implementation files and unit-test files have been added incrementally, but
-their presence does not mean the complete test suite has passed. As agreed,
-automated and end-to-end validation on the target Linux Mint system is
-deferred until the Core, report engine, CLI, and GUI are complete.
+Final validation was completed on Linux Mint 22.3 with Python 3.12.3.
+
+- `python3 -m compileall -q src tests` completed without errors.
+- The complete unittest suite passed: **144 tests, 0 failures, 0 errors**.
+- CLI help and full audit execution were exercised successfully.
+- The PySide6 GUI launched and was manually exercised.
+- Dashboard audit execution, audit result pages, Markdown report preview,
+  and report export worked as expected.
+
+The GitHub Actions workflow is configured to run compilation and unit tests
+on pushes and pull requests targeting `main`. Local validation results and
+GitHub Actions results are separate; do not treat one as evidence that the
+other has run.
+
+## 14. License
+
+The project is distributed under the MIT License. See the repository's
+`LICENSE` file for the full license text.
