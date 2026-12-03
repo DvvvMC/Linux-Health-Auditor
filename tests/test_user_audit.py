@@ -118,6 +118,7 @@ class InspectSudoersTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sudoers"
             path.write_text("Defaults env_reset\nalice ALL=(ALL) NOPASSWD: ALL\n")
+            path.chmod(0o644)
             result = inspect_sudoers_file(path)
 
         self.assertTrue(result.exists)
