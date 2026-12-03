@@ -37,7 +37,7 @@ class MetricCard(QFrame):
 
 
 class DashboardPage(QWidget):
-    """Overview page; audit execution is connected in a later lesson."""
+    """Overview page connected to the shared audit worker."""
 
     run_audit_requested = Signal()
 
@@ -62,8 +62,8 @@ class DashboardPage(QWidget):
 
         self.run_button = QPushButton("Run Audit")
         self.run_button.setObjectName("primaryButton")
-        self.run_button.setEnabled(False)
-        self.run_button.setToolTip("Audit execution will be connected in the next GUI lesson.")
+        self.run_button.setEnabled(True)
+        self.run_button.setToolTip("Run the selected read-only system audits.")
         heading.addWidget(self.run_button)
         root.addLayout(heading)
 
@@ -85,17 +85,45 @@ class DashboardPage(QWidget):
         info.setObjectName("contentCard")
         info_layout = QVBoxLayout(info)
         info_layout.setContentsMargins(18, 16, 18, 16)
+        info_layout.setSpacing(8)
         info_title = QLabel("Audit workspace")
         info_title.setStyleSheet("font-size: 12pt; font-weight: 600;")
-        info_text = QLabel(
-            "The dashboard is ready. Audit data will appear here after the "
-            "background worker is connected to the shared read-only Core."
+        self.info_text = QLabel(
+            "Run an audit to collect system information and generate the shared Markdown report."
         )
-        info_text.setObjectName("mutedText")
-        info_text.setWordWrap(True)
+        self.info_text.setObjectName("mutedText")
+        self.info_text.setWordWrap(True)
         info_layout.addWidget(info_title)
-        info_layout.addWidget(info_text)
+        info_layout.addWidget(self.info_text)
         root.addWidget(info)
         root.addStretch()
 
         self.run_button.clicked.connect(self.run_audit_requested.emit)
+
+    def set_audit_running(self, running: bool) -> None:
+        """Update controls while the worker is active."""
+        self.run_button.setEnabled(not running)
+        self.run_button.setText("Auditing…" if running else "Run Audit")
+
+    def set_audit_summary(self, report_data, has_errors: bool) -> None:
+        """Show a concise completion summary without duplicating audit logic."""
+        system = report_data.system_info
+        if system is not None:
+            self.metric_cards["system"].set_value(system.os_name or "Reported")
+            self.metric_cards["cpu"].set_value(system.cpu_model or "Reported")
+            if system.memory_total_kib:
+                memory_gib = system.memory_total_kib / (1024 ** 2)
+                self.metric_cards["memory"].set_value(f"{memory_gib:.2f} GiB")
+        filesystems = report_data.filesystems
+        if filesystems is not None:
+            self.metric_cards["storage"].set_value(f"{len(filesystems)} filesystem(s)")
+        note_count = len(report_data.collection_notes)
+        state = "completed with warnings" if has_errors else "completed successfully"
+        self.info_text.setText(
+            f"Audit {state}. {note_count} collection note(s). "
+            "Open Reports to access the generated Markdown report."
+        )
+
+    def set_audit_error(self, message: str) -> None:
+        """Show an unexpected worker error."""
+        self.info_text.setText(f"Audit failed: {message}")
