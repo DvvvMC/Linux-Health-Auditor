@@ -1,6 +1,6 @@
 """Main application window and navigation."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from .dashboard import DashboardPage
+from .workers import AuditWorker
 
 
 NAVIGATION_ITEMS = (
@@ -56,6 +57,10 @@ class MainWindow(QMainWindow):
 
         self.navigation_buttons: dict[str, QPushButton] = {}
         self.pages: dict[str, QWidget] = {}
+        self._audit_thread: QThread | None = None
+        self._audit_worker: AuditWorker | None = None
+        self.last_report_data = None
+        self.last_report = ""
 
         central = QWidget()
         central_layout = QHBoxLayout(central)
@@ -86,6 +91,7 @@ class MainWindow(QMainWindow):
         dashboard = DashboardPage()
         self.pages["dashboard"] = dashboard
         self.stack.addWidget(dashboard)
+        dashboard.run_audit_requested.connect(self.start_audit)
 
         descriptions = {
             "system": "Operating system, processor, and memory information.",
@@ -132,3 +138,49 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(page)
         for key, button in self.navigation_buttons.items():
             button.setChecked(key == page_key)
+
+    def start_audit(self) -> None:
+        """Start the shared audit orchestration in a dedicated QThread."""
+        if self._audit_thread is not None:
+            return
+
+        self.pages["dashboard"].set_audit_running(True)
+        self.statusBar().showMessage("Audit running…")
+
+        thread = QThread(self)
+        worker = AuditWorker()
+        worker.moveToThread(thread)
+
+        thread.started.connect(worker.run)
+        worker.completed.connect(self._on_audit_completed)
+        worker.failed.connect(self._on_audit_failed)
+        worker.finished.connect(thread.quit)
+        worker.finished.connect(worker.deleteLater)
+        thread.finished.connect(self._on_audit_thread_finished)
+
+        self._audit_thread = thread
+        self._audit_worker = worker
+        thread.start()
+
+    def _on_audit_completed(self, report_data, report: str, has_errors: bool) -> None:
+        """Receive completed audit data on the GUI thread."""
+        self.last_report_data = report_data
+        self.last_report = report
+        self.pages["dashboard"].set_audit_running(False)
+        self.pages["dashboard"].set_audit_summary(report_data, has_errors)
+        if has_errors:
+            self.statusBar().showMessage("Audit completed with collection warnings.")
+        else:
+            self.statusBar().showMessage("Audit completed successfully.")
+
+    def _on_audit_failed(self, message: str) -> None:
+        """Display an unexpected orchestration/reporting error."""
+        self.pages["dashboard"].set_audit_running(False)
+        self.pages["dashboard"].set_audit_error(message)
+        self.statusBar().showMessage("Audit failed. See dashboard details.")
+
+    def _on_audit_thread_finished(self) -> None:
+        """Release thread references after Qt reports that the thread stopped."""
+        self._audit_thread = None
+        self._audit_worker = None
+        self.pages["dashboard"].set_audit_running(False)
