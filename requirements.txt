@@ -1,2 +1,2 @@
-# No third-party dependencies are required for the initial version.
-# The project currently uses the Python standard library only.
+# PySide6 is required only for the graphical interface.
+PySide6>=6.7,<7
