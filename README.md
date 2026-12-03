@@ -23,7 +23,7 @@ than replace it.
 - [x] User and sudo configuration audit
 - [x] Network inventory and listening-socket audit
 - [x] Login history audit implementation and unit-test file
-- [ ] Failed systemd services audit
+- [x] Failed systemd services analysis implementation and unit-test file
 - [ ] Shared Markdown report generation
 - [ ] CLI and GUI integration
 - [ ] Dark Professional desktop dashboard
@@ -133,6 +133,5 @@ user/sudo, and network audit modules have implementation and unit-test files in
 the repository. Final end-to-end validation on the target Linux Mint system is
 intentionally deferred until the core, report engine, CLI, and GUI are complete.
 
-Failed-service analysis, shared reporting, CLI stabilization,
-and the PySide6 GUI remain on the roadmap. The final application will provide
+Shared reporting, CLI stabilization, and the PySide6 GUI remain on the roadmap. The final application will provide
 both CLI and GUI interfaces over one shared, read-only Python core.
