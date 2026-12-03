@@ -13,7 +13,7 @@ _DATE_PATTERN = (
     r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
     r"\s*\d{1,2} \d{2}:\d{2}:\d{2} \d{4}"
 )
-_DATE_RE = re.compile(rf"^({_DATE_PATTERN})(?:\s+|$)")
+_DATE_RE = re.compile(rf"({_DATE_PATTERN})(?:\s+|$)")
 _DURATION_RE = re.compile(r"\(([^()]*)\)\s*$")
 
 
