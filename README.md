@@ -10,7 +10,7 @@ health indicators, and produces a human-readable Markdown report.
 The project is developed incrementally, with an emphasis on safe system
 inspection, clear error handling, modular design, and testability.
 
-The planned desktop interface follows a **Dark Professional** design direction.
+The desktop interface follows a **Dark Professional** design direction.
 The CLI remains a first-class interface; the GUI complements it rather than
 replacing it.
 
@@ -28,10 +28,11 @@ replacing it.
 - [x] CLI argument parsing and audit orchestration implementation
 - [x] Per-section error isolation and partial-failure exit status
 - [x] Explicit Markdown report output path
-- [ ] CLI final validation
-- [ ] Dark Professional PySide6 desktop dashboard
-- [ ] GUI integration with the shared core and report engine
-- [ ] Final automated tests, Linux Mint validation, and release preparation
+- [x] Initial PySide6 application window, sidebar, and navigation
+- [x] Dark Professional stylesheet and dashboard placeholder
+- [ ] Background audit workers and shared Core integration
+- [ ] Audit-specific GUI views and report preview/export
+- [ ] CLI/GUI final validation, Linux Mint testing, and release preparation
 
 ## Architecture
 
@@ -45,7 +46,7 @@ The application uses a shared Python core with two independent interfaces:
                        /           \
                       /             \
                CLI Interface     GUI Interface
-                                (Dark Professional)
+                                (PySide6)
 ```
 
 The core contains the auditing logic and must not depend on either interface.
@@ -95,15 +96,35 @@ section does not prevent other selected sections from running. Exit status
 `0` means all selected collection steps completed, `1` indicates a partial
 or output failure, and `2` indicates invalid command-line arguments.
 
+## GUI Usage
+
+Install the GUI dependency in your active virtual environment:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+Launch the graphical interface from the repository root:
+
+```bash
+python3 -m src.gui.app
+```
+
+The initial GUI provides the main window, Dark Professional theme, sidebar
+navigation, and placeholder pages. Audit execution and live data integration
+are intentionally deferred until the background worker and shared-Core
+integration phase.
+
 ## Technology Stack
 
 - Python 3.12+
 - Linux
 - Python standard library for the audit core wherever practical
-- PySide6 (planned) for the graphical interface
+- PySide6 for the graphical interface
 - Git and GitHub
 
-The current CLI and audit modules do not require third-party packages.
+The CLI and audit modules remain independent of PySide6. Only the GUI requires
+the third-party Qt binding.
 
 ## Security Philosophy
 
@@ -122,12 +143,14 @@ before sharing them. Generated reports are excluded from version control by
 
 ## Project Structure
 
-The current source modules live directly under `src/`. The intended structure
-may be refined during a deliberate refactoring phase:
-
 ```text
 Linux-Health-Auditor/
 ├── src/
+│   ├── gui/
+│   │   ├── app.py
+│   │   ├── dashboard.py
+│   │   ├── main_window.py
+│   │   └── styles.py
 │   ├── audit modules
 │   ├── cli.py
 │   └── main.py
@@ -156,21 +179,19 @@ Run the unit tests during the final validation phase:
 python3 -m unittest discover -s tests -v
 ```
 
-Run the application:
+Run the CLI help:
 
 ```bash
 python3 src/main.py --help
 ```
 
-PySide6 installation and GUI launch instructions will be added when GUI
-implementation begins.
-
 ## Project Status
 
 The audit modules, shared Markdown report engine, and initial CLI integration
-are present in the repository with corresponding unit-test files. The test
-suite and end-to-end execution are intentionally deferred until the planned
-final validation phase on the target Linux Mint system.
+are present in the repository with corresponding unit-test files. The initial
+PySide6 window and navigation structure are now in place. The test suite and
+end-to-end execution are intentionally deferred until the planned final
+validation phase on the target Linux Mint system.
 
-The next development phase is the PySide6 GUI foundation. Both interfaces will
-continue to use the same read-only core and report engine.
+The next GUI phase will add background workers and connect the interface to
+the existing read-only Core and shared report engine.
