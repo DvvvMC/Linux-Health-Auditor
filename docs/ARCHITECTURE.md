@@ -81,6 +81,12 @@ refactoring phase with tests updated alongside it.
 
 ```text
 src/
+├── gui/
+│   ├── __init__.py
+│   ├── app.py
+│   ├── dashboard.py
+│   ├── main_window.py
+│   └── styles.py
 ├── system_info.py
 ├── disk_audit.py
 ├── service_audit.py
@@ -131,18 +137,35 @@ configuration.
 The failed-service audit reuses the service inventory when both are selected,
 avoiding duplicate service collection.
 
-## 6. GUI Direction — Dark Professional
+## 6. GUI Foundation — Dark Professional
 
-The planned GUI should feel like a focused system-administration dashboard.
+The initial GUI foundation is implemented with PySide6.
 
-### Main dashboard
+### Current implementation
 
-- Overview cards for CPU, memory, storage, and system identity.
-- Clear audit status and timestamps.
-- Navigation to individual audit sections.
-- Tables for filesystems, block devices, partitions, services, and findings.
-- A readable details panel for errors and unavailable data.
-- Markdown report preview and export.
+- QApplication setup and Qt event loop entry point.
+- Main QMainWindow with a minimum size and application title.
+- Fixed-width sidebar with navigation buttons.
+- QStackedWidget for switching between application pages.
+- Initial Dashboard with System, CPU, Memory, and Storage metric placeholders.
+- Placeholder pages for System, Disk, Services, Users, Network, Login History,
+  and Reports.
+- Shared Dark Professional stylesheet.
+- Structural GUI unit tests designed for an offscreen Qt platform.
+
+Launch from the repository root with:
+
+```bash
+python3 -m src.gui.app
+```
+
+### Next GUI phases
+
+- Background worker execution so long-running audits do not freeze the UI.
+- Connect the worker to the existing shared Core collectors.
+- Populate dashboard metrics and audit-specific tables.
+- Display collection errors and partial results clearly.
+- Preview and export reports through the shared Markdown report engine.
 
 ### Visual principles
 
@@ -164,12 +187,12 @@ current project scope.
 - **Python 3.12+:** application language.
 - **Python standard library:** preferred for core collection, parsing,
   subprocess handling, CLI, and tests.
-- **PySide6:** planned GUI toolkit.
+- **PySide6:** GUI toolkit; required only to launch the graphical interface.
 - **unittest:** current test framework.
 - **Git/GitHub:** source control and project documentation.
 
-PySide6 is not required for the CLI or audit modules. It will be added to
-project dependencies when GUI development starts.
+The CLI and audit modules do not import PySide6 and remain usable without the
+GUI dependency.
 
 ## 8. Implementation Roadmap
 
@@ -183,9 +206,9 @@ project dependencies when GUI development starts.
 8. Failed systemd services analysis — implementation and unit-test file present.
 9. Shared Markdown report engine — implementation and unit-test file present.
 10. CLI integration and stabilization — initial implementation and unit-test file present.
-11. GUI foundation with PySide6.
-12. Dark Professional dashboard and audit views.
-13. Connect GUI to the shared core and report engine.
+11. GUI foundation and main window — initial implementation and unit-test file present.
+12. Background workers and shared-Core integration.
+13. Audit-specific views, dashboard data, and report preview/export.
 14. Final automated and Linux Mint validation, documentation, packaging, and first release.
 
 ## 9. Audit Module Notes
