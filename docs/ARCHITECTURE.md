@@ -152,6 +152,9 @@ The initial GUI foundation is implemented with PySide6.
   and Reports.
 - Shared Dark Professional stylesheet.
 - Structural GUI unit tests designed for an offscreen Qt platform.
+- An `AuditWorker` QObject moved to a dedicated `QThread`.
+- Qt signals deliver completed structured results, Markdown report text, and errors.
+- Dashboard Run Audit control, running state, and summary metrics.
 
 Launch from the repository root with:
 
@@ -161,9 +164,7 @@ python3 -m src.gui.app
 
 ### Next GUI phases
 
-- Background worker execution so long-running audits do not freeze the UI.
-- Connect the worker to the existing shared Core collectors.
-- Populate dashboard metrics and audit-specific tables.
+- Populate audit-specific tables and detailed result views.
 - Display collection errors and partial results clearly.
 - Preview and export reports through the shared Markdown report engine.
 
@@ -207,7 +208,7 @@ GUI dependency.
 9. Shared Markdown report engine — implementation and unit-test file present.
 10. CLI integration and stabilization — initial implementation and unit-test file present.
 11. GUI foundation and main window — initial implementation and unit-test file present.
-12. Background workers and shared-Core integration.
+12. Background workers and shared-Core integration — initial implementation present.
 13. Audit-specific views, dashboard data, and report preview/export.
 14. Final automated and Linux Mint validation, documentation, packaging, and first release.
 
@@ -248,7 +249,16 @@ home-directory fields are intentionally omitted, but network addresses,
 usernames, login records, device identifiers, and service diagnostics may
 still be sensitive. Review reports before sharing.
 
-## 11. Validation Status
+## 11. Background GUI Execution
+
+The GUI runs the same `run_selected_audits` orchestration used by the CLI.
+`AuditWorker` executes the collection and shared Markdown rendering inside a
+`QThread`; it does not duplicate collector logic. The worker communicates with
+the GUI through Qt signals. Widgets are updated only by slots on the GUI thread.
+The Run Audit button is disabled while collection is active. The worker emits
+completion, failure, and finished signals so the thread can shut down cleanly.
+
+## 12. Validation Status
 
 Implementation files and unit-test files have been added incrementally, but
 their presence does not mean the complete test suite has passed. As agreed,
