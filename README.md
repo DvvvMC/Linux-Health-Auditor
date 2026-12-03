@@ -1,85 +1,76 @@
 # Linux Health Auditor
 
-A read-only Linux system health auditing tool built with Python, featuring both a command-line interface (CLI) and a graphical user interface (GUI).
-
-## Project Overview
-
-Linux Health Auditor collects selected system information, checks common
-health indicators, and produces a human-readable Markdown report.
-
-The project is developed incrementally, with an emphasis on safe system
-inspection, clear error handling, modular design, and testability.
-
-The desktop interface follows a **Dark Professional** design direction.
-The CLI remains a first-class interface; the GUI complements it rather than
-replacing it.
+A read-only Linux system health auditing tool built with Python, featuring a command-line interface (CLI), a PySide6 graphical interface (GUI), and shared Markdown reporting.
 
 ## Features
 
-- [x] Project foundation and development environment
-- [x] System information audit
-- [x] Disk capacity and block-device/partition inventory
-- [x] Service status audit
-- [x] User and sudo configuration audit
-- [x] Network inventory and listening-socket audit
-- [x] Login history audit implementation and unit-test file
-- [x] Failed systemd services analysis implementation and unit-test file
-- [x] Shared Markdown report engine implementation and unit-test file
-- [x] CLI argument parsing and audit orchestration implementation
-- [x] Per-section error isolation and partial-failure exit status
-- [x] Explicit Markdown report output path
-- [x] Initial PySide6 application window, sidebar, and navigation
-- [x] Dark Professional stylesheet and dashboard placeholder
-- [x] Background audit worker using QThread and shared Core orchestration
-- [x] Dashboard Run Audit action, status, and summary
-- [x] Audit-specific GUI views for all audit domains
-- [x] Shared Markdown report preview and explicit export
-- [ ] CLI/GUI final validation, Linux Mint testing, and release preparation
+- System information: OS, kernel, CPU, and memory
+- Disk audit: filesystem capacity and block-device/partition inventory
+- Service audit: systemd service states and unit-file information
+- User audit: local accounts, groups, and sudo configuration indicators
+- Network audit: interfaces, addresses, routes, DNS, and listening TCP/UDP sockets
+- Login history: successful and failed login records
+- Failed-service diagnostics: selected systemd properties and bounded recent journal messages
+- Shared Markdown report engine used by both interfaces
+- CLI with selectable audit sections, partial-failure reporting, and explicit report output
+- Dark Professional PySide6 GUI with dashboard, audit result pages, background execution, and Markdown export
+- Automated unit-test workflow through GitHub Actions
 
-## Architecture
+## Safety and privacy
 
-The application uses a shared Python core with two independent interfaces:
+Linux Health Auditor is designed to be **read-only with respect to the audited host**. It inspects system information and does not change system configuration, users, permissions, packages, or running services.
 
-```text
-                    Linux Health Auditor
-                             |
-                    Shared Python Core
-             (collection, parsing, analysis, reports)
-                       /           \
-                      /             \
-               CLI Interface     GUI Interface
-                                (PySide6)
+The application writes a report only when the user explicitly requests an output file or exports one through the GUI. Report files may contain sensitive details such as hostnames, usernames, IP addresses, device identifiers, login records, and service diagnostics. Review reports before sharing them. Generated reports are excluded from version control by default.
+
+Some audit sources may require additional permissions. The tool does not automatically elevate privileges; unavailable information is reported as a collection warning where possible.
+
+## Requirements
+
+- Linux
+- Python 3.12 or newer
+- PySide6 6.7 or newer (GUI only)
+
+The CLI and audit core use the Python standard library and do not require PySide6.
+
+## Installation
+
+Clone the repository and create a virtual environment:
+
+```bash
+git clone https://github.com/DvvvMC/Linux-Health-Auditor.git
+cd Linux-Health-Auditor
+
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-The core contains the auditing logic and must not depend on either interface.
-The CLI and GUI call the same core functions so that results and safety
-behavior remain consistent.
+Install the GUI dependency:
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture,
-design principles, and implementation roadmap.
+```bash
+python3 -m pip install -r requirements.txt
+```
 
-## CLI Usage
+If you only need the CLI, you can skip installing the requirements.
+
+## CLI usage
 
 Run commands from the repository root:
 
 ```bash
-# Run every available audit (also the default when no section is selected)
-python3 src/main.py
+# Show available options
+python3 -m src.cli --help
+
+# Run all available audits
+python3 -m src.cli --all
 
 # Run selected sections
-python3 src/main.py --system --disk --network
+python3 -m src.cli --system --disk --network
 
-# Run all audits explicitly
-python3 src/main.py --all
-
-# Write a Markdown report to an explicitly selected path
-python3 src/main.py --all --output reports/health-report.md
-
-# Show available options
-python3 src/main.py --help
+# Save a Markdown report to an explicitly chosen path
+python3 -m src.cli --all --output reports/health-report.md
 ```
 
-Available audit options:
+Available options:
 
 | Option | Audit |
 |---|---|
@@ -91,110 +82,92 @@ Available audit options:
 | `--login-history` | Successful and failed login history |
 | `--failed-services` | Diagnostics for failed systemd services |
 | `--all` | Every available audit |
-| `--output FILE` | Write the Markdown report to FILE instead of standard output |
+| `--output FILE` | Write the Markdown report to FILE |
 
-If no audit section is specified, all available audits run. A failure in one
-section does not prevent other selected sections from running. Exit status
-`0` means all selected collection steps completed, `1` indicates a partial
-or output failure, and `2` indicates invalid command-line arguments.
+When no audit section is specified, all available audits run by default. A failure in one section does not prevent independent sections from running.
 
-## GUI Usage
+Exit codes:
 
-Install the GUI dependency in your active virtual environment:
+- `0`: all selected collection steps completed
+- `1`: partial collection failure or report output failure
+- `2`: invalid command-line arguments
 
-```bash
-python3 -m pip install -r requirements.txt
-```
+## GUI usage
 
-Launch the graphical interface from the repository root:
+Launch the graphical application from the repository root:
 
 ```bash
 python3 -m src.gui.app
 ```
 
-The GUI provides a Dark Professional main window, sidebar navigation, and
-separate result views for System, Disk, Services, Users, Network, and Login
-History. The Dashboard runs the shared read-only audit orchestration in a
-QThread. Result pages use the shared Markdown report engine, and the Reports
-page previews the generated Markdown source and can export it after the user
-chooses a destination.
+The GUI includes a dashboard and dedicated pages for System, Disk, Services, Users, Network, and Login History. Audits run in a background Qt thread so the interface remains responsive. The Reports page previews the generated Markdown and supports explicit export to a user-selected location.
 
-## Technology Stack
+## Tests
 
-- Python 3.12+
-- Linux
-- Python standard library for the audit core wherever practical
-- PySide6 for the graphical interface
-- Git and GitHub
+Run the test suite from the repository root:
 
-The CLI and audit modules remain independent of PySide6. Only the GUI requires
-the third-party Qt binding.
+```bash
+python3 -m compileall -q src tests
+QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -v
+```
 
-## Security Philosophy
+The project was validated on Linux Mint 22.3 with Python 3.12.3. The final local validation completed successfully: **144 unit tests passed**, compilation completed without errors, and both CLI and GUI workflows were manually exercised, including audit execution, result views, and Markdown export.
 
-The initial version is strictly read-only with respect to the audited host.
+GitHub Actions is configured to run compilation and the unit-test suite on pushes and pull requests targeting `main`. A successful local test run does not imply that a GitHub Actions run has also completed.
 
-The tool is designed to inspect and report. It must not modify system
-configurations, users, permissions, packages, or running services.
+## Architecture
 
-Writing a report is permitted only when the user explicitly supplies
-`--output FILE`. The output file is a generated report, not a system
-configuration change.
+Both interfaces use the same Python audit modules and report engine:
 
-Collected reports may contain sensitive system information. Review reports
-before sharing them. Generated reports are excluded from version control by
-`.gitignore`.
+```text
+                    Linux Health Auditor
+                             |
+                       Shared Core
+                (collectors, parsers, reports)
+                       /           \\
+                      /             \\
+               CLI Interface     GUI Interface
+                                (PySide6)
+```
 
-## Project Structure
+The core is independent of the GUI. The GUI does not duplicate system collection or parsing logic.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for implementation details and design principles.
+
+## Project structure
 
 ```text
 Linux-Health-Auditor/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── docs/
+│   └── ARCHITECTURE.md
 ├── src/
 │   ├── gui/
 │   │   ├── app.py
+│   │   ├── audit_views.py
 │   │   ├── dashboard.py
 │   │   ├── main_window.py
-│   │   └── styles.py
-│   ├── audit modules
+│   │   ├── styles.py
+│   │   └── workers.py
+│   ├── system_info.py
+│   ├── disk_audit.py
+│   ├── service_audit.py
+│   ├── user_audit.py
+│   ├── network_audit.py
+│   ├── login_audit.py
+│   ├── failed_service_audit.py
+│   ├── report_engine.py
 │   ├── cli.py
 │   └── main.py
 ├── tests/
-├── docs/
-│   └── ARCHITECTURE.md
-├── reports/
 ├── README.md
+├── LICENSE
 ├── requirements.txt
 └── .gitignore
 ```
 
-## Development
+## License
 
-Create and activate a virtual environment on Linux:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python --version
-```
-
-Run the unit tests during the final validation phase:
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-Run the CLI help:
-
-```bash
-python3 src/main.py --help
-```
-
-## Project Status
-
-The audit modules, shared Markdown report engine, and initial CLI integration
-are present in the repository with corresponding unit-test files. The initial
-PySide6 window and navigation structure are now in place. The test suite and
-end-to-end execution are intentionally deferred until the planned final
-validation phase on the target Linux Mint system.
-
-The next phase is final automated validation, Linux Mint end-to-end testing, and release preparation.
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
