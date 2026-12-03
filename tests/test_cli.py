@@ -86,7 +86,7 @@ class CliOutputTests(unittest.TestCase):
             output_path = Path(directory) / "audit.md"
             with (
                 patch.object(cli, "run_selected_audits", return_value=(object(), False)),
-                patch.object(cli, "build_markdown_report", return_value="# Report"),
+                patch.object(cli, "build_markdown_report", return_value="# Report\n"),
                 contextlib.redirect_stdout(io.StringIO()) as stdout,
             ):
                 exit_code = cli.main(["--system", "--output", str(output_path)])
@@ -95,21 +95,32 @@ class CliOutputTests(unittest.TestCase):
             self.assertEqual(output_path.read_text(encoding="utf-8"), "# Report\n")
             self.assertIn("Report written to:", stdout.getvalue())
 
+    def test_stdout_receives_report_without_an_extra_newline(self):
+        with (
+            patch.object(cli, "run_selected_audits", return_value=(object(), False)),
+            patch.object(cli, "build_markdown_report", return_value="# Report\n"),
+            contextlib.redirect_stdout(io.StringIO()) as stdout,
+        ):
+            exit_code = cli.main(["--system"])
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(stdout.getvalue(), "# Report\n")
+
     def test_partial_failure_returns_exit_code_one(self):
         with (
             patch.object(cli, "run_selected_audits", return_value=(object(), True)),
-            patch.object(cli, "build_markdown_report", return_value="# Partial report"),
+            patch.object(cli, "build_markdown_report", return_value="# Partial report\n"),
             contextlib.redirect_stdout(io.StringIO()) as stdout,
         ):
             exit_code = cli.main(["--system"])
 
         self.assertEqual(exit_code, 1)
-        self.assertIn("# Partial report", stdout.getvalue())
+        self.assertEqual(stdout.getvalue(), "# Partial report\n")
 
     def test_output_write_error_returns_exit_code_one(self):
         with (
             patch.object(cli, "run_selected_audits", return_value=(object(), False)),
-            patch.object(cli, "build_markdown_report", return_value="# Report"),
+            patch.object(cli, "build_markdown_report", return_value="# Report\n"),
             patch.object(Path, "write_text", side_effect=PermissionError("denied")),
             contextlib.redirect_stderr(io.StringIO()) as stderr,
         ):
