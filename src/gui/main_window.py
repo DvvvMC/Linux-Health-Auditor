@@ -171,3 +171,13 @@ class MainWindow(QMainWindow):
         self._audit_thread = None
         self._audit_worker = None
         self.pages["dashboard"].set_audit_running(False)
+
+    def closeEvent(self, event) -> None:
+        """Prevent closing the window while its background QThread is running."""
+        if self._audit_thread is not None and self._audit_thread.isRunning():
+            event.ignore()
+            self.statusBar().showMessage(
+                "Audit is still running. Wait for it to finish before closing."
+            )
+            return
+        event.accept()
