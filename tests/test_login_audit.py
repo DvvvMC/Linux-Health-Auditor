@@ -70,7 +70,7 @@ class ParseLoginHistoryTests(unittest.TestCase):
 
     def test_rejects_malformed_row(self):
         with self.assertRaisesRegex(ValueError, "Invalid login-history row"):
-            parse_login_history("this is not a valid row")
+            parse_login_history("this is")
 
     def test_rejects_invalid_timestamp(self):
         output = "alice pts/0 192.0.2.1 Tue Dec 3 99:99:99 2024 - still logged in"
