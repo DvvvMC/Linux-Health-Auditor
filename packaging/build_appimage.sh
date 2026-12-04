@@ -37,9 +37,11 @@ install -d \
     "${OUTPUT_DIR}"
 
 cp -a "${ROOT_DIR}/dist/gui/." "${APPDIR}/usr/lib/linux-health-auditor/gui/"
-install -m 0644 "${ROOT_DIR}/packaging/linux-health-auditor.desktop" "${APPDIR}/usr/share/applications/linux-health-auditor.desktop"
+sed 's/^Exec=.*/Exec=AppRun/' "${ROOT_DIR}/packaging/linux-health-auditor.desktop" > "${APPDIR}/linux-health-auditor.desktop"
+install -m 0644 "${APPDIR}/linux-health-auditor.desktop" "${APPDIR}/usr/share/applications/linux-health-auditor.desktop"
+install -m 0644 "${ROOT_DIR}/packaging/linux-health-auditor.svg" "${APPDIR}/linux-health-auditor.svg"
 install -m 0644 "${ROOT_DIR}/packaging/linux-health-auditor.svg" "${APPDIR}/usr/share/icons/hicolor/scalable/apps/linux-health-auditor.svg"
-ln -sf "usr/share/icons/hicolor/scalable/apps/linux-health-auditor.svg" "${APPDIR}/.DirIcon"
+ln -sf "linux-health-auditor.svg" "${APPDIR}/.DirIcon"
 
 cat > "${APPDIR}/AppRun" <<'APPRUN'
 #!/bin/sh
