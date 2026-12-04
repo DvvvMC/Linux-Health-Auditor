@@ -1,0 +1,85 @@
+name: Build AppImage
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (for example 1.1.0)"
+        required: true
+        default: "1.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-appimage:
+    name: Build Linux AppImage (x86_64)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-cursor0 file wget
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Compile source and tests
+        run: python -m compileall -q src tests packaging
+
+      - name: Run unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -v
+
+      - name: Build GUI bundle
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir \
+            --name linux-health-auditor \
+            --distpath dist/gui --workpath build/pyinstaller-gui \
+            --collect-all PySide6 --collect-all shiboken6 \
+            packaging/gui_entry.py
+
+      - name: Download appimagetool
+        run: |
+          wget -q \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
+            -O "${RUNNER_TEMP}/appimagetool"
+          chmod +x "${RUNNER_TEMP}/appimagetool"
+
+      - name: Build AppImage
+        env:
+          VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          APPIMAGETOOL: ${{ runner.temp }}/appimagetool
+        run: |
+          VERSION="${VERSION#v}" bash packaging/build_appimage.sh
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-health-auditor-appimage-x86_64
+          path: dist/packages/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach AppImage to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          files: dist/packages/*.AppImage
