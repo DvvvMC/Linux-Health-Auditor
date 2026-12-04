@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${VERSION:-1.1.0}"
 ARCH="${ARCH:-x86_64}"
 APPIMAGETOOL="${APPIMAGETOOL:-}"
+APPIMAGE_RUNTIME="${APPIMAGE_RUNTIME:-}"
 APP_NAME="linux-health-auditor"
 APPDIR="${ROOT_DIR}/build/appimage/${APP_NAME}.AppDir"
 OUTPUT_DIR="${ROOT_DIR}/dist/packages"
@@ -26,6 +27,11 @@ done
 
 if [[ ! -x "${APPIMAGETOOL}" ]]; then
     echo "APPIMAGETOOL must point to an executable appimagetool binary." >&2
+    exit 1
+fi
+
+if [[ ! -x "${APPIMAGE_RUNTIME}" ]]; then
+    echo "APPIMAGE_RUNTIME must point to an executable AppImage type 2 runtime." >&2
     exit 1
 fi
 
@@ -56,7 +62,7 @@ exec "${EXECUTABLE}" "$@"
 APPRUN
 chmod 0755 "${APPDIR}/AppRun"
 
-APPIMAGE_EXTRACT_AND_RUN=1 ARCH="${ARCH}" "${APPIMAGETOOL}" "${APPDIR}" "${OUTPUT}"
+APPIMAGE_EXTRACT_AND_RUN=1 ARCH="${ARCH}" "${APPIMAGETOOL}" --runtime-file "${APPIMAGE_RUNTIME}" "${APPDIR}" "${OUTPUT}"
 chmod 0755 "${OUTPUT}"
 file "${OUTPUT}"
 test -s "${OUTPUT}"
